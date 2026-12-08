@@ -233,7 +233,6 @@ const editor = document.getElementById('editor');
 const preview = document.getElementById('preview');
 let debounceTimer;
 
-// marked v4 API — 鎖定版本 4.3.0，避免 v5+ 移除 highlight option 導致失效
 marked.setOptions({
   breaks: true,
   gfm: true,
@@ -249,8 +248,6 @@ marked.setOptions({
 
 function render() {
   try {
-    // 內嵌 HTML 經 DOMPurify 過濾：貼上別人的 .md 時，onerror 之類的 script 不會執行
-    // （github.io 同 origin 的其他工具共用 localStorage）
     preview.innerHTML = DOMPurify.sanitize(marked.parse(editor.value));
   } catch (e) {
     const pre = document.createElement('pre');
@@ -280,7 +277,7 @@ function render() {
   });
   try {
     localStorage.setItem('md-content', editor.value);
-  } catch { /* QuotaExceededError */ }
+  } catch {}
 }
 
 function switchTab(name) {
@@ -297,7 +294,6 @@ function clearAll() {
 }
 
 function exportHtml() {
-  // 匯出檔沒有複製功能，去掉 render() 加的按鈕
   const content = preview.cloneNode(true);
   content.querySelectorAll('.copy-btn').forEach(b => b.remove());
   // pre 是深色底，配色要用 github-dark，淺色 github 的深藍字串會看不見
@@ -311,7 +307,6 @@ function exportHtml() {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-// Tab 鍵插入兩個空格
 editor.addEventListener('keydown', (e) => {
   if (e.key === 'Tab') {
     e.preventDefault();
@@ -323,13 +318,11 @@ editor.addEventListener('keydown', (e) => {
   }
 });
 
-// 即時預覽 debounce
 editor.addEventListener('input', () => {
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(render, 150);
 });
 
-// Tab 切換
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => switchTab(tab.dataset.pane));
 });
@@ -337,7 +330,6 @@ document.querySelectorAll('.tab').forEach(tab => {
 document.getElementById('exportBtn').addEventListener('click', exportHtml);
 document.getElementById('clearBtn').addEventListener('click', clearAll);
 
-// 載入已存內容
 const saved = localStorage.getItem('md-content');
 if (saved) editor.value = saved;
 render();
